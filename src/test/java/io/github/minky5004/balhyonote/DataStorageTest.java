@@ -1,0 +1,40 @@
+package io.github.minky5004.balhyonote;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+class DataStorageTest {
+
+	@TempDir
+	Path dataDir;
+
+	@Test
+	void 껐다_켜도_저장한_내용이_남는다() {
+		try (var app = start()) {
+			var jdbc = app.getBean(JdbcClient.class);
+			jdbc.sql("create table sample (title varchar(20))").update();
+			jdbc.sql("insert into sample values ('레이싱 게임')").update();
+		}
+
+		assertThat(dataDir.resolve("balhyo-note.mv.db")).exists();
+
+		try (var app = start()) {
+			assertThat(app.getBean(JdbcClient.class).sql("select title from sample").query(String.class).single())
+				.isEqualTo("레이싱 게임");
+		}
+	}
+
+	private ConfigurableApplicationContext start() {
+		return new SpringApplicationBuilder(BalhyoNoteApplication.class).web(WebApplicationType.NONE)
+			.run("--balhyo-note.data-dir=" + dataDir);
+	}
+
+}

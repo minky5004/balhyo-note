@@ -1,0 +1,25 @@
+@import '@fontsource/nanum-brush-script';
+
+:root {
+  color-scheme: light;
+  --hanji: #f6f3e6;
+  --ink: #231815;
+  --brush: 'Nanum Brush Script', 'Batang', cursive;
+}
+
+body {
+  margin: 0;
+  background: var(--hanji) url('./hanji.svg');
+  color: var(--ink);
+}
+
+h1 {
+  position: absolute;
+  top: 7vh;
+  right: 5vw;
+  margin: 0;
+  writing-mode: vertical-rl;
+  font: 400 clamp(72px, 16vh, 124px)/1 var(--brush);
+  letter-spacing: -0.06em;
+  word-spacing: -0.12em;
+}
