@@ -27,3 +27,6 @@ jobs:
         run: ./gradlew build
       - name: 화면 테스트
         run: ./gradlew npm_run_test
+      # 켜져 있는 Gradle 이 윈도우에서 파일을 잠가 캐시 저장 실패
+      - name: Gradle 종료
+        run: ./gradlew --stop
