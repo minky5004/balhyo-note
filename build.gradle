@@ -1,7 +1,10 @@
+import com.github.gradle.node.npm.task.NpmTask
+
 plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.2.1'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'com.github.node-gradle.node' version '7.1.0'
 }
 
 group = 'io.github.minky5004'
@@ -25,4 +28,26 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+node {
+	download = true
+	version = '24.11.1'
+	nodeProjectDir = file('frontend')
+	npmInstallCommand = System.getenv('CI') ? 'ci' : 'install'
+}
+
+def buildFrontend = tasks.register('buildFrontend', NpmTask) {
+	dependsOn 'npmInstall'
+	args = ['run', 'build']
+	inputs.files(fileTree('frontend') {
+		exclude 'node_modules', 'dist'
+	})
+	outputs.dir('frontend/dist')
+}
+
+tasks.named('bootJar') {
+	from(buildFrontend) {
+		into 'BOOT-INF/classes/static'
+	}
 }
