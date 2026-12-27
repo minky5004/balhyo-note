@@ -1,0 +1,48 @@
+# 발효 노트 (balhyo-note)
+
+![CI](https://github.com/minky5004/balhyo-note/actions/workflows/ci.yml/badge.svg)
+
+> 주제마다 노트를 한 권씩 만들어 생각을 적어 두면, 정한 날에 그 노트를 다시 꺼내 주는 윈도우용 노트 프로그램
+
+**개발 중** — 2026년 12월 시작 · 지금은 서버와 저장소의 뼈대, 첫 화면까지 · 노트를 쓰는 기능은 아직 없음
+
+적어 둔 생각은 다시 펼쳐 보지 않으면 잊힌다. 발효 노트는 적는 것보다 다시 꺼내 보는 쪽을 맡는다. 서버와 로그인 없이
+내 컴퓨터 안에서만 돌고, 노트도 내 컴퓨터의 파일로 남는다.
+
+![한지 바탕에 세로로 쓴 제목이 있는 첫 화면](docs/screenshots/home.png)
+
+## 기술 스택
+
+| 구분 | 기술 |
+|---|---|
+| Language | Java 25 · TypeScript 7 |
+| Framework | Spring Boot 4.2 · Spring Data JPA · QueryDSL 7.9(OpenFeign 배포판) |
+| Database | H2 파일 저장 — 따로 설치할 DB 없음 · 스키마는 Flyway, Hibernate 는 `validate` 만 |
+| 화면 | React 19 · Vite 8 — 빌드 결과를 서버 jar 안에 함께 포장 |
+| Test | JUnit 6 · Vitest 5 — 껐다 켠 뒤에도 남는 데이터 · 내 컴퓨터 전용 접속 주소까지 |
+| CI | GitHub Actions · 우분투와 윈도우 둘 다 |
+
+## 실행
+
+전제 JDK 25 · Node 는 첫 빌드 때 자동 설치
+
+```bash
+git clone https://github.com/minky5004/balhyo-note.git && cd balhyo-note
+./gradlew bootJar
+java -jar build/libs/balhyo-note-0.0.1-SNAPSHOT.jar   # → http://localhost:8080
+```
+
+`127.0.0.1` 로만 여는 서버 — 같은 공유기의 다른 기기에서는 접속 불가 · 데이터 위치는 사용자 폴더의 `.balhyo-note-dev`
+
+## 구조
+
+```
+balhyo-note/
+├── .github/workflows/ci.yml   우분투 · 윈도우에서 서버 테스트 · jar 빌드 · 화면 테스트
+├── build.gradle               화면 빌드 결과를 jar 에 넣는 작업 포함
+├── frontend/                  React 화면
+└── src/main/
+    ├── java/.../balhyonote/
+    │   └── common/            서버 상태 확인 주소(/api/status)
+    └── resources/             접속 범위 · 저장 위치 · DB 설정
+```
