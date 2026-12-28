@@ -1,4 +1,4 @@
-package io.github.minky5004.balhyonote;
+package io.github.minky5004.notebalhyo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,7 +24,7 @@ class DataStorageTest {
 			jdbc.sql("insert into sample values ('레이싱 게임')").update();
 		}
 
-		assertThat(dataDir.resolve("balhyo-note.mv.db")).exists();
+		assertThat(dataDir.resolve("note-balhyo.mv.db")).exists();
 
 		try (var app = start()) {
 			assertThat(app.getBean(JdbcClient.class).sql("select title from sample").query(String.class).single())
@@ -33,8 +33,8 @@ class DataStorageTest {
 	}
 
 	private ConfigurableApplicationContext start() {
-		return new SpringApplicationBuilder(BalhyoNoteApplication.class).web(WebApplicationType.NONE)
-			.run("--balhyo-note.data-dir=" + dataDir);
+		return new SpringApplicationBuilder(NoteBalhyoApplication.class).web(WebApplicationType.NONE)
+			.run("--note-balhyo.data-dir=" + dataDir);
 	}
 
 }
