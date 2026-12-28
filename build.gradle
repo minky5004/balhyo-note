@@ -62,26 +62,67 @@ def appInput = tasks.register('appInput', Sync) {
 	into layout.buildDirectory.dir('app-input')
 }
 
+// 글꼴을 나눠 줄 때 함께 넣어야 하는 라이선스 글
+def licenses = tasks.register('licenses', Sync) {
+	dependsOn 'npmInstall'
+	from('frontend/node_modules/@fontsource/nanum-brush-script/LICENSE') {
+		rename { 'NanumBrushScript-OFL.txt' }
+	}
+	into layout.buildDirectory.dir('licenses')
+}
+
+def appName = '노트 발효'
+def appVersion = version.toString().replace('-SNAPSHOT', '')
+def appIcon = file('packaging/note-balhyo.ico')
+def jpackage = javaToolchains.launcherFor(java.toolchain).map {
+	it.metadata.installationPath.file('bin/jpackage').asFile
+}
+
 // Java 까지 담은 실행 폴더 — build/app/노트 발효
-tasks.register('packageApp', Exec) {
-	def appName = '노트 발효'
+def packageApp = tasks.register('packageApp', Exec) {
 	def appDir = layout.buildDirectory.dir('app')
-	def jdk = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath
-	inputs.files(appInput)
+	inputs.files(appInput, licenses, appIcon)
 	outputs.dir(appDir)
 	// 같은 이름의 폴더가 있으면 멈추는 jpackage
 	doFirst {
 		delete appDir
 	}
-	commandLine jdk.file('bin/jpackage').asFile,
+	commandLine jpackage.get(),
 		'--type', 'app-image',
 		'--name', appName,
-		'--app-version', version.toString().replace('-SNAPSHOT', ''),
+		'--app-version', appVersion,
+		'--icon', appIcon,
 		'--input', layout.buildDirectory.dir('app-input').get().asFile,
 		'--main-jar', tasks.named('bootJar').get().archiveFileName.get(),
+		'--app-content', layout.buildDirectory.dir('licenses').get().asFile,
 		'--dest', appDir.get().asFile,
 		// 개발용 노트와 섞이지 않는 실제 저장 폴더
 		'--java-options', '-Dnote-balhyo.data-dir=${user.home}/.note-balhyo',
 		// 트레이 메뉴가 생기기 전까지 끄는 수단
 		'--win-console'
+}
+
+// 설치 파일 — build/installer · WiX 5 와 Util 확장 필요
+tasks.register('packageInstaller', Exec) {
+	def installerDir = layout.buildDirectory.dir('installer')
+	inputs.files(packageApp, 'packaging')
+	outputs.dir(installerDir)
+	doFirst {
+		delete installerDir
+	}
+	commandLine jpackage.get(),
+		'--type', 'exe',
+		'--name', appName,
+		'--app-version', appVersion,
+		'--vendor', 'minky5004',
+		'--icon', appIcon,
+		'--resource-dir', file('packaging'),
+		'--app-image', layout.buildDirectory.dir("app/$appName").get().asFile,
+		'--dest', installerDir.get().asFile,
+		'--win-per-user-install',
+		'--win-shortcut',
+		'--win-menu',
+		'--win-menu-group', appName,
+		// 새 버전이 옛 버전을 찾는 값 — 바뀌면 두 개가 나란히 설치
+		'--win-upgrade-uuid', '22bccbcd-e57a-4cd8-bfa3-da5a796aa7d6'
 }

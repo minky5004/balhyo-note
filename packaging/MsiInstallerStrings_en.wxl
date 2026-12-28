@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 한국어 문구가 없는 jpackage · 기본값인 영어 파일을 대신하는 자리 · 949 는 한글 이름에 필요한 문자표 -->
+<WixLocalization Culture="en-us" Codepage="949" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="MainFeatureTitle" Value="프로그램" />
+  <String Id="DowngradeErrorMessage" Value="더 새로운 [ProductName] 버전이 이미 설치되어 있습니다." />
+  <String Id="DisallowUpgradeErrorMessage" Value="이전 [ProductName] 버전이 이미 설치되어 있습니다." />
+  <String Id="ShortcutPromptDlg_Title" Value="[ProductName] 설치" />
+  <String Id="ShortcutPromptDlgTitle" Value="{\WixUI_Font_Title}바로 가기" />
+  <String Id="ShortcutPromptDlgBannerBitmap" Value="WixUI_Bmp_Banner" />
+  <String Id="ShortcutPromptDlgDescription" Value="만들 바로 가기를 고르세요." />
+  <String Id="ShortcutPromptDlgDesktopShortcutControlLabel" Value="바탕 화면에 바로 가기 만들기" />
+  <String Id="ShortcutPromptDlgStartMenuShortcutControlLabel" Value="시작 메뉴에 바로 가기 만들기" />
+  <String Id="InstallDirNotEmptyDlg_Title" Value="[ProductName] 설치" />
+  <String Id="InstallDirNotEmptyDlgInstallDirExistMessage" Value="[INSTALLDIR] 폴더가 이미 있습니다. 그래도 여기에 설치할까요?" />
+  <String Id="ContextMenuCommandLabel" Value="[ProductName](으)로 열기" />
+  <String Id="OsConditionMessage" Value="이 윈도우에서는 [ProductName] [ProductVersion] 버전을 쓸 수 없습니다." />
+</WixLocalization>
