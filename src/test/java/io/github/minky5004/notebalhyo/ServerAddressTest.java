@@ -1,4 +1,4 @@
-package io.github.minky5004.balhyonote;
+package io.github.minky5004.notebalhyo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

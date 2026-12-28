@@ -1,4 +1,4 @@
-package io.github.minky5004.balhyonote.common;
+package io.github.minky5004.notebalhyo.common;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -20,7 +20,7 @@ class StatusControllerTest {
 		mockMvc.perform(get("/api/status"))
 			.andExpect(status().isOk())
 			.andExpect(content().contentType("text/plain;charset=UTF-8"))
-			.andExpect(content().string("발효 노트 서버 실행 중"));
+			.andExpect(content().string("노트 발효 서버 실행 중"));
 	}
 
 }
