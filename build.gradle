@@ -78,16 +78,24 @@ def jpackage = javaToolchains.launcherFor(java.toolchain).map {
 	it.metadata.installationPath.file('bin/jpackage').asFile
 }
 
+// 한글 환경이 아닌 윈도우에서 깨지는 명령줄의 한글 이름 — UTF-8 파일로 전달
+def argFile = { String name, List<Object> args ->
+	def file = layout.buildDirectory.file("jpackage/${name}.txt").get().asFile
+	file.parentFile.mkdirs()
+	file.setText(args.collect { "\"${it.toString().replace('\\', '\\\\')}\"" }.join('\n'), 'UTF-8')
+	"@$file"
+}
+
 // Java 까지 담은 실행 폴더 — build/app/노트 발효
 def packageApp = tasks.register('packageApp', Exec) {
 	def appDir = layout.buildDirectory.dir('app')
-	inputs.files(appInput, licenses, appIcon)
+	inputs.files(appInput, licenses, appIcon, 'build.gradle')
 	outputs.dir(appDir)
 	// 같은 이름의 폴더가 있으면 멈추는 jpackage
 	doFirst {
 		delete appDir
 	}
-	commandLine jpackage.get(),
+	commandLine jpackage.get(), argFile(name, [
 		'--type', 'app-image',
 		'--name', appName,
 		'--app-version', appVersion,
@@ -100,17 +108,18 @@ def packageApp = tasks.register('packageApp', Exec) {
 		'--java-options', '-Dnote-balhyo.data-dir=${user.home}/.note-balhyo',
 		// 트레이 메뉴가 생기기 전까지 끄는 수단
 		'--win-console'
+	])
 }
 
 // 설치 파일 — build/installer · WiX 5 와 Util 확장 필요
 tasks.register('packageInstaller', Exec) {
 	def installerDir = layout.buildDirectory.dir('installer')
-	inputs.files(packageApp, 'packaging')
+	inputs.files(packageApp, 'packaging', 'build.gradle')
 	outputs.dir(installerDir)
 	doFirst {
 		delete installerDir
 	}
-	commandLine jpackage.get(),
+	commandLine jpackage.get(), argFile(name, [
 		'--type', 'exe',
 		'--name', appName,
 		'--app-version', appVersion,
@@ -125,4 +134,5 @@ tasks.register('packageInstaller', Exec) {
 		'--win-menu-group', appName,
 		// 새 버전이 옛 버전을 찾는 값 — 바뀌면 두 개가 나란히 설치
 		'--win-upgrade-uuid', '22bccbcd-e57a-4cd8-bfa3-da5a796aa7d6'
+	])
 }

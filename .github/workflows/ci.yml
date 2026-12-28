@@ -27,6 +27,23 @@ jobs:
         run: ./gradlew build
       - name: 화면 테스트
         run: ./gradlew npm_run_test
+      - name: 설치 파일 생성
+        if: runner.os == 'Windows'
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add --global WixToolset.Util.wixext/5.0.2
+          ./gradlew packageInstaller
+      - name: 설치 · 실행 · 제거
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .github/scripts/check-installer.ps1
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: installer
+          path: build/installer/*.exe
+          retention-days: 7
+          if-no-files-found: error
       # 켜져 있는 Gradle 이 윈도우에서 파일을 잠가 캐시 저장 실패
       - name: Gradle 종료
         run: ./gradlew --stop
