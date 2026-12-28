@@ -4,7 +4,7 @@
 
 > 주제마다 노트를 한 권씩 만들어 생각을 적어 두면, 정한 날에 그 노트를 다시 꺼내 주는 윈도우용 노트 프로그램
 
-**개발 중** — 2026년 12월 시작 · 지금은 서버와 저장소의 뼈대, 첫 화면까지 · 노트를 쓰는 기능은 아직 없음
+**개발 중** — 2026년 12월 시작 · 지금은 서버와 저장소의 뼈대, 첫 화면, 윈도우 설치 파일까지 · 노트를 쓰는 기능은 아직 없음
 
 적어 둔 생각은 다시 펼쳐 보지 않으면 잊힌다. 노트 발효는 적는 것보다 다시 꺼내 보는 쪽을 맡는다. 서버와 로그인 없이
 내 컴퓨터 안에서만 돌고, 노트도 내 컴퓨터의 파일로 남는다.
@@ -20,7 +20,8 @@
 | Database | H2 파일 저장 — 따로 설치할 DB 없음 · 스키마는 Flyway, Hibernate 는 `validate` 만 |
 | 화면 | React 19 · Vite 8 — 빌드 결과를 서버 jar 안에 함께 포장 |
 | Test | JUnit 6 · Vitest 5 — 껐다 켠 뒤에도 남는 데이터 · 내 컴퓨터 전용 접속 주소까지 |
-| CI | GitHub Actions · 우분투와 윈도우 둘 다 |
+| 설치 파일 | jpackage · WiX 5 — Java 까지 함께 포장 · 사용자별 설치 |
+| CI | GitHub Actions · 우분투와 윈도우 둘 다 — 윈도우에서는 설치 · 실행 · 제거까지 |
 
 ## 실행
 
@@ -34,13 +35,26 @@ java -jar build/libs/note-balhyo-0.0.1-SNAPSHOT.jar   # → http://localhost:808
 
 `127.0.0.1` 로만 여는 서버 — 같은 공유기의 다른 기기에서는 접속 불가 · 데이터 위치는 사용자 폴더의 `.note-balhyo-dev`
 
+윈도우 설치 파일을 만드는 통로 · 전제 .NET SDK
+
+```bash
+dotnet tool install --global wix --version 5.0.2
+wix extension add --global WixToolset.Util.wixext/5.0.2
+./gradlew packageInstaller   # → build/installer/노트 발효-0.0.1.exe
+```
+
+설치한 프로그램의 데이터 위치는 `.note-balhyo` — 프로그램 제거 뒤에도 남는 노트
+
 ## 구조
 
 ```
 note-balhyo/
-├── .github/workflows/ci.yml   우분투 · 윈도우에서 서버 테스트 · jar 빌드 · 화면 테스트
-├── build.gradle               화면 빌드 결과를 jar 에 넣는 작업 포함
+├── .github/
+│   ├── workflows/ci.yml       우분투 · 윈도우에서 서버 테스트 · jar 빌드 · 화면 테스트
+│   └── scripts/               윈도우 러너의 설치 · 실행 · 제거 확인
+├── build.gradle               화면 빌드 결과를 jar 에 넣는 작업 · 설치 파일 작업 포함
 ├── frontend/                  React 화면
+├── packaging/                 아이콘 · 한국어 설치 문구
 └── src/main/
     ├── java/.../notebalhyo/
     │   └── common/            서버 상태 확인 주소(/api/status)
