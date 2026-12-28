@@ -56,3 +56,32 @@ tasks.named('bootJar') {
 		into 'BOOT-INF/classes/static'
 	}
 }
+
+def appInput = tasks.register('appInput', Sync) {
+	from tasks.named('bootJar')
+	into layout.buildDirectory.dir('app-input')
+}
+
+// Java 까지 담은 실행 폴더 — build/app/노트 발효
+tasks.register('packageApp', Exec) {
+	def appName = '노트 발효'
+	def appDir = layout.buildDirectory.dir('app')
+	def jdk = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath
+	inputs.files(appInput)
+	outputs.dir(appDir)
+	// 같은 이름의 폴더가 있으면 멈추는 jpackage
+	doFirst {
+		delete appDir
+	}
+	commandLine jdk.file('bin/jpackage').asFile,
+		'--type', 'app-image',
+		'--name', appName,
+		'--app-version', version.toString().replace('-SNAPSHOT', ''),
+		'--input', layout.buildDirectory.dir('app-input').get().asFile,
+		'--main-jar', tasks.named('bootJar').get().archiveFileName.get(),
+		'--dest', appDir.get().asFile,
+		// 개발용 노트와 섞이지 않는 실제 저장 폴더
+		'--java-options', '-Dnote-balhyo.data-dir=${user.home}/.note-balhyo',
+		// 트레이 메뉴가 생기기 전까지 끄는 수단
+		'--win-console'
+}
