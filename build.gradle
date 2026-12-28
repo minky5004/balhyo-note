@@ -129,6 +129,8 @@ tasks.register('packageInstaller', Exec) {
 		'--app-image', layout.buildDirectory.dir("app/$appName").get().asFile,
 		'--dest', installerDir.get().asFile,
 		'--win-per-user-install',
+		// 한글 폴더에서는 한글 환경이 아닌 윈도우가 찾지 못하는 java.dll
+		'--install-dir', 'note-balhyo',
 		'--win-shortcut',
 		'--win-menu',
 		'--win-menu-group', appName,

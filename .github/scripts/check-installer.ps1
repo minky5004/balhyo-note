@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 $name = '노트 발효'
-$installed = Join-Path $env:LOCALAPPDATA $name
+$installed = Join-Path $env:LOCALAPPDATA 'note-balhyo'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk"
 $notes = Join-Path $HOME '.note-balhyo/note-balhyo.mv.db'
 $log = Join-Path ([IO.Path]::GetTempPath()) 'note-balhyo-setup.log'
