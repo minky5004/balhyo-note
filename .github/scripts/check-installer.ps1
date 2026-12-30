@@ -44,6 +44,12 @@ $server = Get-Process -Id (Get-NetTCPConnection -LocalPort 8080 -State Listen).O
 $jvm = ($server.Modules | Where-Object ModuleName -eq 'jvm.dll').FileName
 Assert ($jvm -like "$installed\*") "함께 설치된 Java $jvm"
 Assert (Test-Path $notes) '노트 저장 폴더'
+$window = $null
+for ($i = 0; $i -lt 40 -and -not $window; $i++) {
+    Start-Sleep -Milliseconds 500
+    $window = Get-Process msedge -ErrorAction Ignore | Where-Object MainWindowTitle -eq $name
+}
+Assert $window '주소창 없는 Edge 창'
 
 Get-Process | Where-Object Path -like "$installed\*" | Stop-Process
 Start-Sleep -Seconds 1

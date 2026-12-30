@@ -55,6 +55,11 @@ tasks.named('bootJar') {
 	from(buildFrontend) {
 		into 'BOOT-INF/classes/static'
 	}
+	// 창과 작업 표시줄에 보이는 아이콘
+	from('packaging/note-balhyo.ico') {
+		into 'BOOT-INF/classes/static'
+		rename { 'favicon.ico' }
+	}
 }
 
 def appInput = tasks.register('appInput', Sync) {
@@ -109,6 +114,7 @@ def packageApp = tasks.register('packageApp', Exec) {
 		'--dest', appDir.get().asFile,
 		// 개발용 노트와 섞이지 않는 실제 저장 폴더
 		'--java-options', '-Dnote-balhyo.data-dir=${user.home}/.note-balhyo',
+		'--java-options', '-Dnote-balhyo.open-window=true',
 		// 트레이 메뉴가 생기기 전까지 끄는 수단
 		'--win-console'
 	])
