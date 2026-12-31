@@ -115,6 +115,8 @@ def packageApp = tasks.register('packageApp', Exec) {
 		// 개발용 노트와 섞이지 않는 실제 저장 폴더
 		'--java-options', '-Dnote-balhyo.data-dir=${user.home}/.note-balhyo',
 		'--java-options', '-Dnote-balhyo.open-window=true',
+		// 창을 닫아도 켜져 있는 프로그램 — 개발 서버가 흔히 쓰는 8080 을 비켜 둔 번호
+		'--java-options', '-Dserver.port=47821',
 		// 작은 아이콘에 필요한 화면 기능 — Spring Boot 기본값은 꺼짐
 		'--java-options', '-Djava.awt.headless=false',
 		// 열린 창을 찾고 닫는 윈도우 기능 호출 허용

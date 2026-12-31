@@ -8,8 +8,10 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 
 /** 이미 열린 Edge 앱 창을 제목으로 찾아 다루는 윈도우 기능(user32). */
 final class NativeWindow {
@@ -52,6 +54,13 @@ final class NativeWindow {
 		}
 		call(TO_FRONT, window);
 		return true;
+	}
+
+	static void waitUntilOpen(String title, Duration limit) {
+		long deadline = System.nanoTime() + limit.toNanos();
+		while (find(title).isEmpty() && System.nanoTime() < deadline) {
+			LockSupport.parkNanos(Duration.ofMillis(50).toNanos());
+		}
 	}
 
 	/** 강제 종료가 아닌 X 를 누른 것과 같은 닫기. */

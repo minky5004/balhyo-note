@@ -16,6 +16,8 @@ import java.nio.ByteOrder;
 
 import javax.imageio.ImageIO;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -27,19 +29,25 @@ import org.springframework.stereotype.Component;
 @ConditionalOnBooleanProperty("note-balhyo.open-window")
 class AppTray {
 
+	private static final Logger log = LoggerFactory.getLogger(AppTray.class);
+
 	private final AppWindow window;
 
-	AppTray(AppWindow window) {
+	private final SingleInstance instance;
+
+	AppTray(AppWindow window, SingleInstance instance) {
 		this.window = window;
+		this.instance = instance;
 	}
 
 	// 아이콘을 만들지 못하면 끌 방법이 없는 프로그램 — 창보다 먼저 만들고 실패하면 함께 종료
 	@EventListener
 	void start(ApplicationReadyEvent event) throws IOException, AWTException {
 		String port = event.getApplicationContext().getEnvironment().getRequiredProperty("local.server.port");
-		String url = "http://127.0.0.1:" + port + "/";
+		String url = AppWindow.url(port);
 		SystemTray.getSystemTray().add(createIcon(url));
 		this.window.open(url);
+		this.instance.writePort(port);
 	}
 
 	private TrayIcon createIcon(String url) throws IOException {
@@ -64,6 +72,13 @@ class AppTray {
 			}
 		});
 		quit.addActionListener(_ -> {
+			// 끄는 동안 다시 켠 실행이 꺼질 서버로 창을 열지 않고 기다리는 표시
+			try {
+				this.instance.clearPort();
+			}
+			catch (IOException ex) {
+				log.warn("포트 기록 지우기 실패", ex);
+			}
 			SystemTray.getSystemTray().remove(icon);
 			this.window.close();
 			System.exit(0);

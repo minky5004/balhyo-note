@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.lang.ProcessBuilder.Redirect;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,11 +33,20 @@ class AppWindow {
 		this.profile = Path.of(dataDir, "edge-profile").toAbsolutePath();
 	}
 
+	static String url(String port) {
+		return "http://127.0.0.1:" + port + "/";
+	}
+
+	/** 창이 나타날 때까지 기다린다 — 그 전에 또 누르면 창이 두 개 열린다. */
 	void open(String url) throws IOException {
-		new ProcessBuilder(command(url, this.profile, findEdge(System.getenv())))
+		Optional<Path> edge = findEdge(System.getenv());
+		new ProcessBuilder(command(url, this.profile, edge))
 			.redirectOutput(Redirect.DISCARD)
 			.redirectError(Redirect.DISCARD)
 			.start();
+		if (edge.isPresent()) {
+			NativeWindow.waitUntilOpen(TITLE, Duration.ofSeconds(5));
+		}
 	}
 
 	/** 열린 창이 있으면 앞으로, 없으면 새로. */

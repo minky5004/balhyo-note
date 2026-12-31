@@ -22,6 +22,14 @@ function Invoke-Setup($file, $arguments) {
     }
 }
 
+function Wait-Window {
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 500
+        $found = Get-Process msedge -ErrorAction Ignore | Where-Object MainWindowTitle -eq $name
+        if ($found) { return $found }
+    }
+}
+
 $setup = @(Get-ChildItem build/installer -Filter '*.exe')
 Assert ($setup.Count -eq 1 -and $setup[0].Name.StartsWith($name)) "설치 파일 이름 $($setup.Name)"
 Assert (-not (Test-Path $installed)) '설치 전의 빈 자리'
@@ -37,27 +45,44 @@ Start-Process $shortcut
 $status = $null
 for ($i = 0; $i -lt 60 -and -not $status; $i++) {
     Start-Sleep -Milliseconds 500
-    try { $status = Invoke-RestMethod http://127.0.0.1:8080/api/status -TimeoutSec 2 } catch { }
+    try { $status = Invoke-RestMethod http://127.0.0.1:47821/api/status -TimeoutSec 2 } catch { }
 }
 Assert ($status -eq "$name 서버 실행 중") "상태 확인 응답 '$status'"
-Assert ((Invoke-WebRequest http://127.0.0.1:8080/ -TimeoutSec 5).Content.Contains("<title>$name</title>")) '첫 화면'
-$server = Get-Process -Id (Get-NetTCPConnection -LocalPort 8080 -State Listen).OwningProcess
+Assert ((Invoke-WebRequest http://127.0.0.1:47821/ -TimeoutSec 5).Content.Contains("<title>$name</title>")) '첫 화면'
+$server = Get-Process -Id (Get-NetTCPConnection -LocalPort 47821 -State Listen).OwningProcess
 $jvm = ($server.Modules | Where-Object ModuleName -eq 'jvm.dll').FileName
 Assert ($jvm -like "$installed\*") "함께 설치된 Java $jvm"
 Assert (Test-Path $notes) '노트 저장 폴더'
-$window = $null
-for ($i = 0; $i -lt 40 -and -not $window; $i++) {
-    Start-Sleep -Milliseconds 500
-    $window = Get-Process msedge -ErrorAction Ignore | Where-Object MainWindowTitle -eq $name
-}
+$window = Wait-Window
 Assert $window '주소창 없는 Edge 창'
 $appIds = (Get-Process | Where-Object Path -like "$installed\*").Id
 Assert (-not (Get-CimInstance Win32_Process -Filter "Name='conhost.exe'" | Where-Object ParentProcessId -in $appIds)) '콘솔 창 없음'
 Assert (Test-Path $appLog) '로그 파일'
 $window.CloseMainWindow() | Out-Null
 Start-Sleep -Seconds 2
-Assert ((Invoke-RestMethod http://127.0.0.1:8080/api/status -TimeoutSec 2) -eq $status) '창을 닫은 뒤에도 켜져 있는 프로그램'
+Assert ((Invoke-RestMethod http://127.0.0.1:47821/api/status -TimeoutSec 2) -eq $status) '창을 닫은 뒤에도 켜져 있는 프로그램'
 
+1..3 | ForEach-Object { Start-Process $shortcut }
+Assert (Wait-Window) '또 켜면 다시 열리는 창'
+Start-Sleep -Seconds 3
+$running = (Get-Process | Where-Object Path -like "$installed\*").Id
+Assert (-not (Compare-Object $appIds $running)) '또 켜도 하나뿐인 프로그램'
+
+Get-Process | Where-Object Path -like "$installed\*" | Stop-Process
+Start-Sleep -Seconds 1
+
+# 갑자기 꺼진 뒤 · 쓰던 포트를 다른 프로그램이 차지한 상태
+$blocker = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 47821)
+$blocker.Start()
+Start-Process $shortcut
+$port = $null
+for ($i = 0; $i -lt 60 -and -not $port; $i++) {
+    Start-Sleep -Milliseconds 500
+    $port = Get-Content (Join-Path $HOME '.note-balhyo/note-balhyo.lock') -ErrorAction Ignore
+}
+Assert ($port -and $port -ne '47821') "막힌 포트 대신 고른 포트 $port"
+Assert ((Invoke-RestMethod "http://127.0.0.1:$port/api/status" -TimeoutSec 2) -eq $status) '다른 포트의 상태 확인 응답'
+$blocker.Stop()
 Get-Process | Where-Object Path -like "$installed\*" | Stop-Process
 Start-Sleep -Seconds 1
 
