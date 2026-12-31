@@ -43,7 +43,7 @@ wix extension add --global WixToolset.Util.wixext/5.0.2
 ./gradlew packageInstaller   # → build/installer/노트 발효-0.0.1.exe
 ```
 
-설치한 프로그램의 데이터와 로그 위치는 `.note-balhyo` — 프로그램 제거 뒤에도 남는 노트 · 끄는 자리는 작업 표시줄 아이콘의 `완전히 끄기`
+설치한 프로그램의 데이터와 로그 위치는 `.note-balhyo` — 프로그램 제거 뒤에도 남는 노트 · 끄는 자리는 작업 표시줄 아이콘의 `완전히 끄기` · 주소는 `127.0.0.1:47821`, 사용 중이면 비어 있는 다른 포트
 
 ## 구조
 
@@ -58,6 +58,6 @@ note-balhyo/
 └── src/main/
     ├── java/.../notebalhyo/
     │   ├── common/            서버 상태 확인 주소(/api/status)
-    │   └── window/            주소창 없는 Edge 창 · 작업 표시줄 아이콘
+    │   └── window/            주소창 없는 Edge 창 · 작업 표시줄 아이콘 · 중복 실행 방지
     └── resources/             접속 범위 · 저장 위치 · DB 설정
 ```
