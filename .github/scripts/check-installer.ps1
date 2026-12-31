@@ -5,6 +5,7 @@ $name = '노트 발효'
 $installed = Join-Path $env:LOCALAPPDATA 'note-balhyo'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk"
 $notes = Join-Path $HOME '.note-balhyo/note-balhyo.mv.db'
+$appLog = Join-Path $HOME '.note-balhyo/note-balhyo.log'
 $log = Join-Path ([IO.Path]::GetTempPath()) 'note-balhyo-setup.log'
 
 function Assert($ok, $what) {
@@ -50,6 +51,12 @@ for ($i = 0; $i -lt 40 -and -not $window; $i++) {
     $window = Get-Process msedge -ErrorAction Ignore | Where-Object MainWindowTitle -eq $name
 }
 Assert $window '주소창 없는 Edge 창'
+$appIds = (Get-Process | Where-Object Path -like "$installed\*").Id
+Assert (-not (Get-CimInstance Win32_Process -Filter "Name='conhost.exe'" | Where-Object ParentProcessId -in $appIds)) '콘솔 창 없음'
+Assert (Test-Path $appLog) '로그 파일'
+$window.CloseMainWindow() | Out-Null
+Start-Sleep -Seconds 2
+Assert ((Invoke-RestMethod http://127.0.0.1:8080/api/status -TimeoutSec 2) -eq $status) '창을 닫은 뒤에도 켜져 있는 프로그램'
 
 Get-Process | Where-Object Path -like "$installed\*" | Stop-Process
 Start-Sleep -Seconds 1

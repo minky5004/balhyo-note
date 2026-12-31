@@ -1,0 +1,86 @@
+package io.github.minky5004.notebalhyo.window;
+
+import java.awt.AWTException;
+import java.awt.Image;
+import java.awt.MenuItem;
+import java.awt.PopupMenu;
+import java.awt.SystemTray;
+import java.awt.TrayIcon;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BaseMultiResolutionImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+import javax.imageio.ImageIO;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+
+/** 창을 닫아도 남는 작업 표시줄의 작은 아이콘. 프로그램을 끄는 유일한 자리. */
+@Component
+@ConditionalOnBooleanProperty("note-balhyo.open-window")
+class AppTray {
+
+	private final AppWindow window;
+
+	AppTray(AppWindow window) {
+		this.window = window;
+	}
+
+	// 아이콘을 만들지 못하면 끌 방법이 없는 프로그램 — 창보다 먼저 만들고 실패하면 함께 종료
+	@EventListener
+	void start(ApplicationReadyEvent event) throws IOException, AWTException {
+		String port = event.getApplicationContext().getEnvironment().getRequiredProperty("local.server.port");
+		String url = "http://127.0.0.1:" + port + "/";
+		SystemTray.getSystemTray().add(createIcon(url));
+		this.window.open(url);
+	}
+
+	private TrayIcon createIcon(String url) throws IOException {
+		var open = new MenuItem("노트 열기");
+		open.addActionListener(_ -> this.window.show(url));
+		var quit = new MenuItem("완전히 끄기");
+		var menu = new PopupMenu();
+		menu.add(open);
+		menu.addSeparator();
+		menu.add(quit);
+
+		var icon = new TrayIcon(readIcon(new ClassPathResource("static/favicon.ico").getContentAsByteArray()),
+				"노트 발효", menu);
+		icon.setImageAutoSize(true);
+		icon.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent event) {
+				// 두 번 눌러도 창은 한 번만
+				if (event.getButton() == MouseEvent.BUTTON1 && event.getClickCount() == 1) {
+					AppTray.this.window.show(url);
+				}
+			}
+		});
+		quit.addActionListener(_ -> {
+			SystemTray.getSystemTray().remove(icon);
+			this.window.close();
+			System.exit(0);
+		});
+		return icon;
+	}
+
+	/** ImageIO 가 읽지 못하는 ico — 안에 든 크기별 PNG 를 꺼내 화면 배율에 맞는 크기를 고르게 한다. */
+	static BaseMultiResolutionImage readIcon(byte[] ico) throws IOException {
+		var buffer = ByteBuffer.wrap(ico).order(ByteOrder.LITTLE_ENDIAN);
+		var images = new Image[buffer.getShort(4)];
+		for (int i = 0; i < images.length; i++) {
+			int entry = 6 + 16 * i;
+			images[i] = ImageIO
+				.read(new ByteArrayInputStream(ico, buffer.getInt(entry + 12), buffer.getInt(entry + 8)));
+		}
+		return new BaseMultiResolutionImage(images);
+	}
+
+}
