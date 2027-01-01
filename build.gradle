@@ -55,6 +55,11 @@ tasks.named('bootJar') {
 	from(buildFrontend) {
 		into 'BOOT-INF/classes/static'
 	}
+	// 창과 작업 표시줄에 보이는 아이콘
+	from('packaging/note-balhyo.ico') {
+		into 'BOOT-INF/classes/static'
+		rename { 'favicon.ico' }
+	}
 }
 
 def appInput = tasks.register('appInput', Sync) {
@@ -109,8 +114,15 @@ def packageApp = tasks.register('packageApp', Exec) {
 		'--dest', appDir.get().asFile,
 		// 개발용 노트와 섞이지 않는 실제 저장 폴더
 		'--java-options', '-Dnote-balhyo.data-dir=${user.home}/.note-balhyo',
-		// 트레이 메뉴가 생기기 전까지 끄는 수단
-		'--win-console'
+		'--java-options', '-Dnote-balhyo.open-window=true',
+		// 창을 닫아도 켜져 있는 프로그램 — 개발 서버가 흔히 쓰는 8080 을 비켜 둔 번호
+		'--java-options', '-Dserver.port=47821',
+		// 작은 아이콘에 필요한 화면 기능 — Spring Boot 기본값은 꺼짐
+		'--java-options', '-Djava.awt.headless=false',
+		// 열린 창을 찾고 닫는 윈도우 기능 호출 허용
+		'--java-options', '--enable-native-access=ALL-UNNAMED',
+		// 콘솔 창이 없는 프로그램의 오류를 볼 수 있는 자리
+		'--java-options', '-Dlogging.file.name=${note-balhyo.data-dir}/note-balhyo.log'
 	])
 }
 
