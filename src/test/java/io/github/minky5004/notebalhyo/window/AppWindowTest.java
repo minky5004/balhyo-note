@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -38,6 +40,24 @@ class AppWindowTest {
 	void Edge가_없으면_기본_브라우저로_연다() {
 		assertThat(AppWindow.command(URL, dir, Optional.empty())).containsExactly("rundll32",
 				"url.dll,FileProtocolHandler", URL);
+	}
+
+	@Test
+	void Edge를_실행하지_못하면_기본_브라우저로_연다() throws IOException {
+		var commands = new ArrayList<List<String>>();
+		var window = new AppWindow(dir.toString()) {
+			@Override
+			void run(List<String> command) throws IOException {
+				commands.add(command);
+				if (commands.size() == 1) {
+					throw new IOException("막힌 Edge");
+				}
+			}
+		};
+
+		window.open(URL, Optional.of(dir.resolve("msedge.exe")));
+
+		assertThat(commands).hasSize(2).last().isEqualTo(AppWindow.command(URL, dir, Optional.empty()));
 	}
 
 	@Test

@@ -39,14 +39,28 @@ class AppWindow {
 
 	/** 창이 나타날 때까지 기다린다 — 그 전에 또 누르면 창이 두 개 열린다. */
 	void open(String url) throws IOException {
-		Optional<Path> edge = findEdge(System.getenv());
-		new ProcessBuilder(command(url, this.profile, edge))
-			.redirectOutput(Redirect.DISCARD)
-			.redirectError(Redirect.DISCARD)
-			.start();
+		open(url, findEdge(System.getenv()));
+	}
+
+	void open(String url, Optional<Path> edge) throws IOException {
+		try {
+			run(command(url, this.profile, edge));
+		}
+		catch (IOException ex) {
+			if (edge.isEmpty()) {
+				throw ex;
+			}
+			log.warn("Edge 실행 실패 — 기본 브라우저로 열기", ex);
+			run(command(url, this.profile, Optional.empty()));
+			return;
+		}
 		if (edge.isPresent()) {
 			NativeWindow.waitUntilOpen(TITLE, Duration.ofSeconds(5));
 		}
+	}
+
+	void run(List<String> command) throws IOException {
+		new ProcessBuilder(command).redirectOutput(Redirect.DISCARD).redirectError(Redirect.DISCARD).start();
 	}
 
 	/** 열린 창이 있으면 앞으로, 없으면 새로. */
