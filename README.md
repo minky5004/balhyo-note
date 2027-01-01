@@ -33,7 +33,7 @@ git clone https://github.com/minky5004/note-balhyo.git && cd note-balhyo
 java -jar build/libs/note-balhyo-0.0.1-SNAPSHOT.jar   # → http://localhost:8080
 ```
 
-`127.0.0.1` 로만 여는 서버 — 같은 공유기의 다른 기기에서는 접속 불가 · 데이터 위치는 사용자 폴더의 `.note-balhyo-dev`
+`127.0.0.1` 로만 여는 서버 — 같은 공유기의 다른 기기에서는 접속 불가 · 브라우저로 연 다른 웹사이트의 요청은 403 · 데이터 위치는 사용자 폴더의 `.note-balhyo-dev`
 
 윈도우 설치 파일을 만드는 통로 · 전제 .NET SDK
 
@@ -57,7 +57,7 @@ note-balhyo/
 ├── packaging/                 아이콘 · 한국어 설치 문구
 └── src/main/
     ├── java/.../notebalhyo/
-    │   ├── common/            서버 상태 확인 주소(/api/status)
+    │   ├── common/            서버 상태 확인 주소(/api/status) · 다른 웹사이트의 요청 거절
     │   └── window/            주소창 없는 Edge 창 · 작업 표시줄 아이콘 · 중복 실행 방지
     └── resources/             접속 범위 · 저장 위치 · DB 설정
 ```
