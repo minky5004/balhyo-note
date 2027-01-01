@@ -1,11 +1,15 @@
 package io.github.minky5004.notebalhyo.window;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -35,6 +39,41 @@ class AppTrayTest {
 		runner.run(app -> assertThat(app).doesNotHaveBean(AppTray.class));
 		runner.withPropertyValues("note-balhyo.open-window=true")
 			.run(app -> assertThat(app).hasSingleBean(AppTray.class));
+	}
+
+	@Test
+	void 첫_창이_열리는_중에_누른_아이콘은_창이_열린_뒤에_처리한다() throws Exception {
+		var calls = new CopyOnWriteArrayList<String>();
+		var opening = new CountDownLatch(1);
+		var opened = new CountDownLatch(1);
+		var tray = new AppTray(new AppWindow(dir.toString()) {
+			@Override
+			void open(String url) {
+				opening.countDown();
+				try {
+					opened.await();
+				}
+				catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+				}
+				calls.add("첫 창");
+			}
+
+			@Override
+			void show(String url) {
+				calls.add("아이콘");
+			}
+		}, newInstance());
+
+		var start = Thread.ofVirtual().start(() -> assertThatNoException().isThrownBy(() -> tray.openFirstWindow("47821")));
+		opening.await();
+		var click = Thread.ofVirtual().start(() -> tray.showWindow("47821"));
+		click.join(Duration.ofMillis(300));
+		opened.countDown();
+		start.join();
+		click.join();
+
+		assertThat(calls).containsExactly("첫 창", "아이콘");
 	}
 
 	private SingleInstance newInstance() {
