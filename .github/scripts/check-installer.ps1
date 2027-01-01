@@ -76,7 +76,8 @@ $blocker = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 47821)
 $blocker.Start()
 Start-Process $shortcut
 $port = $null
-for ($i = 0; $i -lt 60 -and -not $port; $i++) {
+# 갑자기 꺼진 실행이 남긴 47821 은 새 실행이 지울 때까지 무시
+for ($i = 0; $i -lt 60 -and $port -in $null, '47821'; $i++) {
     Start-Sleep -Milliseconds 500
     $port = Get-Content (Join-Path $HOME '.note-balhyo/note-balhyo.lock') -ErrorAction Ignore
 }
