@@ -70,8 +70,11 @@ def appInput = tasks.register('appInput', Sync) {
 // 글꼴을 나눠 줄 때 함께 넣어야 하는 라이선스 글
 def licenses = tasks.register('licenses', Sync) {
 	dependsOn 'npmInstall'
-	from('frontend/node_modules/@fontsource/nanum-brush-script/LICENSE') {
-		rename { 'NanumBrushScript-OFL.txt' }
+	from('frontend/node_modules/pretendard/dist/LICENSE.txt') {
+		rename { 'Pretendard-OFL.txt' }
+	}
+	from('frontend/node_modules/@fontsource/nanum-pen-script/LICENSE') {
+		rename { 'NanumPenScript-OFL.txt' }
 	}
 	into layout.buildDirectory.dir('licenses')
 }
