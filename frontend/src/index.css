@@ -280,6 +280,25 @@ button:disabled {
   gap: 10px;
   width: 46px;
   padding: 12px 0 11px;
+  border: 0;
+  font-weight: 400;
+  text-align: start;
+  transition: transform 0.18s;
+}
+
+.spine:enabled:hover,
+.spine:focus-visible {
+  transform: translateY(-14px);
+}
+
+.spine:disabled {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine {
+    transition: none;
+  }
 }
 
 .spine .fit {

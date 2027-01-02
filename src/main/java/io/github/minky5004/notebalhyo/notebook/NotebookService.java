@@ -30,10 +30,25 @@ class NotebookService {
 	@Transactional
 	Notebook create(String title, String color, String font, LocalDate dueOn) {
 		var today = LocalDate.now(clock);
+		requireFuture(dueOn, today);
+		return notebooks.save(new Notebook(title.strip(), color, font, today, dueOn));
+	}
+
+	@Transactional
+	Notebook update(long id, String title, String color, LocalDate dueOn) {
+		var notebook = notebooks.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// 꺼낼 날이 이미 지난 노트의 제목 · 색만 고치는 경우
+		if (!dueOn.equals(notebook.getDueOn())) {
+			requireFuture(dueOn, LocalDate.now(clock));
+		}
+		notebook.change(title.strip(), color, dueOn);
+		return notebook;
+	}
+
+	private static void requireFuture(LocalDate dueOn, LocalDate today) {
 		if (!dueOn.isAfter(today)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "꺼낼 날은 내일부터");
 		}
-		return notebooks.save(new Notebook(title.strip(), color, font, today, dueOn));
 	}
 
 }

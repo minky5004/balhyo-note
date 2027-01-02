@@ -14,8 +14,16 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (broken) throw new TypeError('Failed to fetch')
     if (url === '/api/today') return Response.json({ today })
-    if (init?.method !== 'POST') return Response.json(saved)
+    if (!init?.method) return Response.json(saved)
     const body = JSON.parse(String(init.body))
+    if (init.method === 'PUT') {
+      const id = Number(url.split('/').at(-1))
+      const before = saved.find((notebook) => notebook.id === id)!
+      if (body.dueOn <= today && body.dueOn !== before.dueOn) return Response.json({}, { status: 400 })
+      const after = { ...before, ...body }
+      saved = saved.map((notebook) => (notebook.id === id ? after : notebook))
+      return Response.json(after)
+    }
     if (body.dueOn <= today) return Response.json({}, { status: 400 })
     const made = { id: saved.length + 1, touchedOn: today, ...body }
     saved = [made, ...saved]
@@ -75,7 +83,8 @@ test('직접 고른 색이 표지와 책등에 칠해진다', async () => {
 
   submit()
 
-  expect(colorOf(await within(shelf()).findByRole('listitem'))).toBe('#f0e68c')
+  await within(shelf()).findByRole('listitem')
+  expect(colorOf(within(shelf()).getByText('레이싱 게임'))).toBe('#f0e68c')
   expect(saved[0].color).toBe('#f0e68c')
 })
 
@@ -159,7 +168,6 @@ test('적는 사이 자정이 지나 지난 날짜가 되면 다시 고르게 �
 })
 
 test('다음 노트는 꺼낼 날이 가장 가까운 것이다', async () => {
-  const note = { color: 'WHITE', font: 'Jua', touchedOn: '2026-12-20' }
   saved = [
     { ...note, id: 3, title: '늦은 노트', dueOn: '2027-02-01' },
     { ...note, id: 2, title: '가까운 노트', dueOn: '2027-01-04' },
@@ -168,6 +176,77 @@ test('다음 노트는 꺼낼 날이 가장 가까운 것이다', async () => {
   render(<App />)
 
   expect(await screen.findByText('다음은 1월 4일, 가까운 노트입니다.')).toBeTruthy()
+})
+
+const note = { color: 'WHITE', font: 'Jua', touchedOn: '2026-12-20', dueOn: '2027-01-05' }
+const openSpine = async (title: string) => {
+  fireEvent.click(await within(shelf()).findByRole('button', { name: `${title} 고치기` }))
+  await screen.findByLabelText('주제')
+}
+const fix = () => fireEvent.click(screen.getByRole('button', { name: '고치기' }))
+
+test('책등을 누르면 지금 값이 채워진 칸이 열리고, 고치면 그 자리에서 바뀐다', async () => {
+  saved = [
+    { ...note, id: 3, title: '혼밥 지도' },
+    { ...note, id: 2, title: '레이싱 게임', color: '#f0e68c', dueOn: '2027-03-01' },
+    { ...note, id: 1, title: '새벽 산책' },
+  ]
+  render(<App />)
+  await openSpine('레이싱 게임')
+
+  expect((screen.getByLabelText('주제') as HTMLInputElement).value).toBe('레이싱 게임')
+  expect((screen.getByLabelText('직접 고르기') as HTMLInputElement).value).toBe('#f0e68c')
+  expect((screen.getByLabelText('직접 적기') as HTMLInputElement).value).toBe('2027-03-01')
+
+  write('자동차 게임')
+  fireEvent.click(screen.getByRole('radio', { name: '주황' }))
+  choose('7일 뒤')
+  expect(within(shelf()).getByText('자동차 게임')).toBeTruthy()
+  fix()
+
+  await within(shelf()).findByRole('button', { name: '자동차 게임 고치기' })
+  expect(within(shelf()).getAllByRole('listitem').map((book) => book.textContent)).toEqual([
+    '12.20혼밥 지도0장',
+    '12.20자동차 게임0장',
+    '12.20새벽 산책0장',
+  ])
+  expect(saved[1]).toEqual({ ...note, id: 2, title: '자동차 게임', color: 'ORANGE', dueOn: '2027-01-09' })
+})
+
+test('꺼낼 날이 지난 노트도 날짜를 그대로 두면 고친다', async () => {
+  saved = [{ ...note, id: 1, title: '레이싱 게임', dueOn: '2027-01-01' }]
+  render(<App />)
+  await openSpine('레이싱 게임')
+  expect(screen.getByText('1월 1일 금요일이 꺼낼 날입니다')).toBeTruthy()
+
+  write('자동차 게임')
+  fix()
+
+  expect(await within(shelf()).findByRole('button', { name: '자동차 게임 고치기' })).toBeTruthy()
+})
+
+test('고치다 그만두면 그대로이고, 누르던 책등으로 돌아간다', async () => {
+  saved = [{ ...note, id: 1, title: '레이싱 게임' }]
+  render(<App />)
+  await openSpine('레이싱 게임')
+  write('자동차 게임')
+  choose('그만두기')
+
+  const spine = within(shelf()).getByRole('button', { name: '레이싱 게임 고치기' })
+  expect(document.activeElement).toBe(spine)
+  expect(saved[0].title).toBe('레이싱 게임')
+})
+
+test('쓰던 내용이 사라지지 않게, 고치는 동안 다른 책등은 눌리지 않는다', async () => {
+  saved = [
+    { ...note, id: 2, title: '혼밥 지도' },
+    { ...note, id: 1, title: '레이싱 게임' },
+  ]
+  render(<App />)
+  await openSpine('레이싱 게임')
+
+  const other = within(shelf()).getByRole('button', { name: '혼밥 지도 고치기' }) as HTMLButtonElement
+  expect(other.disabled).toBe(true)
 })
 
 test('미리 본 글씨체 그대로 저장한다', async () => {

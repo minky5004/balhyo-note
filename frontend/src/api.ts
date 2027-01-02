@@ -17,9 +17,14 @@ export const fetchToday = () => request<{ today: string }>('/api/today').then((b
 
 export const fetchNotebooks = () => request<Notebook[]>('/api/notebooks')
 
-export const createNotebook = (notebook: NewNotebook) =>
-  request<Notebook>('/api/notebooks', {
-    method: 'POST',
+const send = (method: string, path: string, body: unknown) =>
+  request<Notebook>(path, {
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(notebook),
+    body: JSON.stringify(body),
   })
+
+export const createNotebook = (notebook: NewNotebook) => send('POST', '/api/notebooks', notebook)
+
+export const updateNotebook = (id: number, { title, color, dueOn }: NewNotebook) =>
+  send('PUT', `/api/notebooks/${id}`, { title, color, dueOn })

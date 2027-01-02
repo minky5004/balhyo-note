@@ -11,7 +11,9 @@ import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -40,8 +42,17 @@ class NotebookController {
 		return NotebookResponse.from(service.create(request.title(), request.color(), request.font(), request.dueOn()));
 	}
 
+	@PutMapping("/{id}")
+	NotebookResponse update(@PathVariable long id, @Valid @RequestBody UpdateRequest request) {
+		return NotebookResponse.from(service.update(id, request.title(), request.color(), request.dueOn()));
+	}
+
 	record CreateRequest(@NotBlank @Size(max = 30) String title, @NotNull @Pattern(regexp = COLOR) String color,
 			@NotBlank @Size(max = 50) String font, @NotNull LocalDate dueOn) {
+	}
+
+	record UpdateRequest(@NotBlank @Size(max = 30) String title, @NotNull @Pattern(regexp = COLOR) String color,
+			@NotNull LocalDate dueOn) {
 	}
 
 	record NotebookResponse(Long id, String title, String color, String font, LocalDate touchedOn, LocalDate dueOn) {

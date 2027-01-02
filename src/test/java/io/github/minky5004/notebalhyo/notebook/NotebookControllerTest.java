@@ -8,7 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+
+import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,6 +33,9 @@ class NotebookControllerTest {
 
 	@Autowired
 	MockMvc mockMvc;
+
+	@Autowired
+	EntityManager entityManager;
 
 	@TestBean
 	Clock clock;
@@ -93,6 +99,58 @@ class NotebookControllerTest {
 	void 오늘이나_지난_날짜와_없는_날짜를_거절한다(String dueOn) throws Exception {
 		createDueOn(dueOn).andExpect(status().isBadRequest());
 		mockMvc.perform(get("/api/notebooks")).andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void 제목과_색과_꺼낼_날을_고치고_글씨체와_손댄_날은_그대로_둔다() throws Exception {
+		long id = saved(LocalDate.of(2027, 1, 5));
+
+		update(id, " 새 제목 ", "#7b5ea7", "2027-02-10").andExpect(status().isOk());
+
+		entityManager.flush();
+		entityManager.clear();
+		mockMvc.perform(get("/api/notebooks"))
+			.andExpect(jsonPath("$", hasSize(1)))
+			.andExpect(jsonPath("$[0].title").value("새 제목"))
+			.andExpect(jsonPath("$[0].color").value("#7b5ea7"))
+			.andExpect(jsonPath("$[0].dueOn").value("2027-02-10"))
+			.andExpect(jsonPath("$[0].font").value("Jua"))
+			.andExpect(jsonPath("$[0].touchedOn").value("2026-12-20"));
+	}
+
+	@Test
+	void 꺼낼_날이_지난_노트도_날짜를_그대로_두면_고친다() throws Exception {
+		long id = saved(LocalDate.of(2027, 1, 1));
+
+		update(id, "새 제목", "BLUE", "2027-01-01").andExpect(status().isOk());
+		update(id, "새 제목", "BLUE", "2027-01-02").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 새_노트와_같은_기준으로_거절한다() throws Exception {
+		long id = saved(LocalDate.of(2027, 1, 5));
+
+		update(id, "  ", "BLUE", "2027-01-05").andExpect(status().isBadRequest());
+		update(id, "가".repeat(31), "BLUE", "2027-01-05").andExpect(status().isBadRequest());
+		update(id, "새 제목", "PURPLE", "2027-01-05").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 없는_노트는_고치지_못한다() throws Exception {
+		update(999, "새 제목", "BLUE", "2027-01-05").andExpect(status().isNotFound());
+	}
+
+	private long saved(LocalDate dueOn) {
+		var notebook = new Notebook("레이싱 게임", "ORANGE", "Jua", LocalDate.of(2026, 12, 20), dueOn);
+		entityManager.persist(notebook);
+		return notebook.getId();
+	}
+
+	private ResultActions update(long id, String title, String color, String dueOn) throws Exception {
+		return mockMvc.perform(MockMvcRequestBuilders.put("/api/notebooks/" + id)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+					{"title": "%s", "color": "%s", "dueOn": "%s"}""".formatted(title, color, dueOn)));
 	}
 
 	private ResultActions create(String title, String color, String font) throws Exception {

@@ -39,6 +39,13 @@ class Notebook {
 		this.dueOn = dueOn;
 	}
 
+	/** 바랜 색은 메모를 고칠 때만 돌아오므로 손댄 날은 그대로. */
+	void change(String title, String color, LocalDate dueOn) {
+		this.title = title;
+		this.color = color;
+		this.dueOn = dueOn;
+	}
+
 	Long getId() {
 		return id;
 	}

@@ -8,15 +8,17 @@ const PAST_DUE = '꺼낼 날은 내일부터 고를 수 있습니다.'
 type Props = {
   today: string
   draft: NewNotebook
+  /** 고치는 중인 노트 · 새 노트면 없음 */
+  original?: NewNotebook
   onChange: (draft: NewNotebook) => void
   onSave: (notebook: NewNotebook) => Promise<void>
   onCancel: () => void
 }
 
-export default function NotebookForm({ today, draft, onChange, onSave, onCancel }: Props) {
+export default function NotebookForm({ today, draft, original, onChange, onSave, onCancel }: Props) {
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
-  const [customColor, setCustomColor] = useState('#7b5ea7')
+  const [customColor, setCustomColor] = useState(draft.color.startsWith('#') ? draft.color : '#7b5ea7')
   const titleInput = useRef<HTMLInputElement>(null)
 
   function change(next: NewNotebook) {
@@ -32,7 +34,7 @@ export default function NotebookForm({ today, draft, onChange, onSave, onCancel 
       titleInput.current?.focus()
       return
     }
-    if (draft.dueOn <= today) {
+    if (draft.dueOn <= today && draft.dueOn !== original?.dueOn) {
       setProblem(PAST_DUE)
       return
     }
@@ -94,7 +96,12 @@ export default function NotebookForm({ today, draft, onChange, onSave, onCancel 
         </div>
         <span aria-hidden="true">{COLORS.find(([color]) => color === draft.color)?.[1] ?? '직접 고른 색'}</span>
       </fieldset>
-      <DueDatePicker today={today} value={draft.dueOn} onChange={(dueOn) => change({ ...draft, dueOn })} />
+      <DueDatePicker
+        today={today}
+        value={draft.dueOn}
+        kept={original?.dueOn}
+        onChange={(dueOn) => change({ ...draft, dueOn })}
+      />
       {problem && (
         <p className="problem" role="alert">
           {problem}
@@ -102,7 +109,7 @@ export default function NotebookForm({ today, draft, onChange, onSave, onCancel 
       )}
       <div className="actions">
         <button type="submit" disabled={saving}>
-          만들기
+          {original ? '고치기' : '만들기'}
         </button>
         <button type="button" className="quiet" disabled={saving} onClick={onCancel}>
           그만두기

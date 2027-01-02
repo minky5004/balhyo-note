@@ -6,6 +6,7 @@ import {
   type NewNotebook,
   type Notebook,
   RejectedError,
+  updateNotebook,
 } from './api.ts'
 import { coverLook, randomFont } from './covers.ts'
 import { addDays, dayDate, longDate, shortDate } from './dates.ts'
@@ -25,8 +26,9 @@ export default function App() {
   const [shelf, setShelf] = useState<{ today: string; notebooks: Notebook[] } | null>(null)
   const [failed, setFailed] = useState(false)
   const [draft, setDraft] = useState<NewNotebook | null>(null)
-  // 입력 칸이 닫힌 뒤 키보드 위치를 되돌릴 자리
-  const [returning, setReturning] = useState(false)
+  const [original, setOriginal] = useState<Notebook>()
+  // 입력 칸이 닫힌 뒤 키보드 위치를 되돌릴 책등 또는 새 노트 버튼
+  const [returnTo, setReturnTo] = useState<number | 'new'>()
 
   function load() {
     setFailed(false)
@@ -44,28 +46,45 @@ export default function App() {
     return today
   }
 
-  async function openForm(shownToday: string) {
+  async function openForm(shownToday: string, notebook?: Notebook) {
     const today = await refreshToday().catch(() => shownToday)
-    setDraft({ ...BLANK, font: randomFont(), dueOn: addDays(today, 3) })
+    setOriginal(notebook)
+    setDraft(notebook ?? { ...BLANK, font: randomFont(), dueOn: addDays(today, 3) })
   }
 
   function closeForm() {
     setDraft(null)
-    setReturning(true)
+    setReturnTo(original?.id ?? 'new')
   }
 
   async function save(notebook: NewNotebook) {
-    const made = await createNotebook(notebook).catch(async (error) => {
+    const saving = original ? updateNotebook(original.id, notebook) : createNotebook(notebook)
+    const saved = await saving.catch(async (error) => {
       if (error instanceof RejectedError) await refreshToday().catch(() => {})
       throw error
     })
-    setShelf((now) => now && { ...now, notebooks: [made, ...now.notebooks] })
+    setShelf(
+      (now) =>
+        now && {
+          ...now,
+          notebooks: original
+            ? now.notebooks.map((notebook) => (notebook.id === saved.id ? saved : notebook))
+            : [saved, ...now.notebooks],
+        },
+    )
     closeForm()
   }
 
   const empty = shelf?.notebooks.length === 0
   const next = shelf && nextNotebook(shelf.notebooks, shelf.today)
+  const editing = draft && original
   const cover = draft ?? (empty ? BLANK : null)
+  const coverFace = cover && (
+    <div className="book cover" {...coverLook(cover.color)} aria-hidden={!draft}>
+      <FitText text={cover.title.trim() || '무엇을 적어 둘까요?'} font={cover.font} max={60} />
+      <small>메모 0장</small>
+    </div>
+  )
 
   return (
     <main>
@@ -84,10 +103,11 @@ export default function App() {
             <p className="today">{longDate(shelf.today)}</p>
             {draft ? (
               <>
-                <h1>새 노트</h1>
+                <h1>{original ? '노트 고치기' : '새 노트'}</h1>
                 <NotebookForm
                   today={shelf.today}
                   draft={draft}
+                  original={original}
                   onChange={setDraft}
                   onSave={save}
                   onCancel={closeForm}
@@ -105,7 +125,7 @@ export default function App() {
                 <button
                   type="button"
                   className={empty ? undefined : 'quiet'}
-                  autoFocus={returning}
+                  autoFocus={returnTo === 'new'}
                   onClick={() => openForm(shelf.today)}
                 >
                   새 노트
@@ -116,25 +136,31 @@ export default function App() {
         )}
       </div>
       <section className="shelf" aria-label="책장">
-        {cover && (
-          <div className="book cover" {...coverLook(cover.color)} aria-hidden={!draft}>
-            <FitText text={cover.title.trim() || '무엇을 적어 둘까요?'} font={cover.font} max={60} />
-            <small>메모 0장</small>
-          </div>
-        )}
+        {!editing && coverFace}
         <ul>
           {shelf?.notebooks.map((notebook) => (
-            <li
-              key={notebook.id}
-              className="book spine"
-              {...coverLook(notebook.color)}
-              // 만든 순서로 정해져 새 노트가 꽂혀도 그대로인 높이
-              data-height={notebook.id % 7}
-              title={notebook.title}
-            >
-              <small>{shortDate(notebook.touchedOn)}</small>
-              <FitText text={notebook.title} font={notebook.font} max={76} vertical />
-              <small>0장</small>
+            <li key={notebook.id}>
+              {editing && original.id === notebook.id ? (
+                coverFace
+              ) : (
+                <button
+                  type="button"
+                  className="book spine"
+                  {...coverLook(notebook.color)}
+                  // 만든 순서로 정해져 새 노트가 꽂혀도 그대로인 높이
+                  data-height={notebook.id % 7}
+                  title={notebook.title}
+                  aria-label={`${notebook.title} 고치기`}
+                  // 다른 책을 눌러 쓰던 내용을 잃지 않게
+                  disabled={!!draft}
+                  autoFocus={returnTo === notebook.id}
+                  onClick={() => openForm(shelf.today, notebook)}
+                >
+                  <small>{shortDate(notebook.touchedOn)}</small>
+                  <FitText text={notebook.title} font={notebook.font} max={76} vertical />
+                  <small>0장</small>
+                </button>
+              )}
             </li>
           ))}
         </ul>

@@ -6,10 +6,14 @@ type Props = {
   /** 직접 적는 중이라 아직 날짜가 아니면 빈 글자 */
   value: string
   onChange: (date: string) => void
+  /** 고치는 노트에 정해져 있던 날 — 지났어도 그대로 둘 수 있는 값 */
+  kept?: string
 }
 
-export default function DueDatePicker({ today, value, onChange }: Props) {
-  const [typing, setTyping] = useState(false)
+const CHOICES = [3, 7]
+
+export default function DueDatePicker({ today, value, onChange, kept }: Props) {
+  const [typing, setTyping] = useState(() => !CHOICES.some((days) => value === addDays(today, days)))
   const dateInput = useRef<HTMLInputElement>(null)
 
   function pick(date: string) {
@@ -23,7 +27,7 @@ export default function DueDatePicker({ today, value, onChange }: Props) {
     <fieldset>
       <legend>꺼낼 날</legend>
       <div className="due">
-        {[3, 7].map((days) => {
+        {CHOICES.map((days) => {
           const date = addDays(today, days)
           return (
             <button
@@ -51,7 +55,13 @@ export default function DueDatePicker({ today, value, onChange }: Props) {
           }}
         />
       </div>
-      <span>{value > today ? `${longDate(value)}에 꺼냅니다` : '내일부터 고를 수 있습니다'}</span>
+      <span>
+        {value > today
+          ? `${longDate(value)}에 꺼냅니다`
+          : value && value === kept
+            ? `${longDate(value)}이 꺼낼 날입니다`
+            : '내일부터 고를 수 있습니다'}
+      </span>
     </fieldset>
   )
 }
