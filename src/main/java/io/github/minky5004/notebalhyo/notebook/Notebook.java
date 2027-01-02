@@ -1,0 +1,57 @@
+package io.github.minky5004.notebalhyo.notebook;
+
+import java.time.LocalDate;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+@Entity
+class Notebook {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	private String title;
+
+	/** 준비된 색의 이름(ORANGE) 또는 직접 고른 색(#7b5ea7). */
+	private String color;
+
+	/** 만들 때 무작위로 정해져 그대로 남는 책등 글씨체. */
+	private String font;
+
+	private LocalDate touchedOn;
+
+	protected Notebook() {
+	}
+
+	Notebook(String title, String color, String font, LocalDate touchedOn) {
+		this.title = title;
+		this.color = color;
+		this.font = font;
+		this.touchedOn = touchedOn;
+	}
+
+	Long getId() {
+		return id;
+	}
+
+	String getTitle() {
+		return title;
+	}
+
+	String getColor() {
+		return color;
+	}
+
+	String getFont() {
+		return font;
+	}
+
+	LocalDate getTouchedOn() {
+		return touchedOn;
+	}
+
+}

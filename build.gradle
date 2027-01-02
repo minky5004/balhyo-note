@@ -24,6 +24,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.9'
 	annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.9:jpa'
 	runtimeOnly 'com.h2database:h2'
@@ -73,8 +74,18 @@ def licenses = tasks.register('licenses', Sync) {
 	from('frontend/node_modules/pretendard/dist/LICENSE.txt') {
 		rename { 'Pretendard-OFL.txt' }
 	}
-	from('frontend/node_modules/@fontsource/nanum-pen-script/LICENSE') {
-		rename { 'NanumPenScript-OFL.txt' }
+	[
+		'black-han-sans': 'BlackHanSans',
+		'do-hyeon': 'DoHyeon',
+		'gowun-batang': 'GowunBatang',
+		'gugi': 'Gugi',
+		'jua': 'Jua',
+		'nanum-pen-script': 'NanumPenScript',
+		'song-myung': 'SongMyung'
+	].each { folder, font ->
+		from("frontend/node_modules/@fontsource/$folder/LICENSE") {
+			rename { "$font-OFL.txt" }
+		}
 	}
 	into layout.buildDirectory.dir('licenses')
 }

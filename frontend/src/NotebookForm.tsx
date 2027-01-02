@@ -1,0 +1,94 @@
+import { type FormEvent, useRef, useState } from 'react'
+import type { NewNotebook } from './api.ts'
+import { COLORS } from './covers.ts'
+
+type Props = {
+  draft: NewNotebook
+  onChange: (draft: NewNotebook) => void
+  onSave: (notebook: NewNotebook) => Promise<void>
+  onCancel: () => void
+}
+
+export default function NotebookForm({ draft, onChange, onSave, onCancel }: Props) {
+  const [problem, setProblem] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [customColor, setCustomColor] = useState('#7b5ea7')
+  const titleInput = useRef<HTMLInputElement>(null)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const title = draft.title.trim()
+    if (!title) {
+      setProblem('노트의 주제를 적어 주세요.')
+      titleInput.current?.focus()
+      return
+    }
+    setProblem('')
+    setSaving(true)
+    try {
+      await onSave({ ...draft, title })
+    } catch {
+      setProblem('저장 안 됨 — 쓴 내용은 그대로 있습니다. 다시 눌러 주세요.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="maker" onSubmit={submit}>
+      <label htmlFor="title">주제</label>
+      <input
+        id="title"
+        ref={titleInput}
+        value={draft.title}
+        maxLength={30}
+        autoComplete="off"
+        autoFocus
+        onChange={(event) => onChange({ ...draft, title: event.target.value })}
+      />
+      <fieldset>
+        <legend>표지 색</legend>
+        <div className="swatches">
+          {COLORS.map(([color, name]) => (
+            <input
+              key={color}
+              type="radio"
+              name="color"
+              aria-label={name}
+              title={name}
+              data-color={color}
+              checked={draft.color === color}
+              onChange={() => onChange({ ...draft, color })}
+            />
+          ))}
+          <input
+            type="color"
+            aria-label="직접 고르기"
+            title="직접 고르기"
+            data-picked={draft.color === customColor}
+            value={customColor}
+            // 색을 바꾸지 않고 닫아도 고른 것으로
+            onClick={() => onChange({ ...draft, color: customColor })}
+            onChange={(event) => {
+              setCustomColor(event.target.value)
+              onChange({ ...draft, color: event.target.value })
+            }}
+          />
+        </div>
+        <span aria-hidden="true">{COLORS.find(([color]) => color === draft.color)?.[1] ?? '직접 고른 색'}</span>
+      </fieldset>
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="actions">
+        <button type="submit" disabled={saving}>
+          만들기
+        </button>
+        <button type="button" className="quiet" disabled={saving} onClick={onCancel}>
+          그만두기
+        </button>
+      </div>
+    </form>
+  )
+}
