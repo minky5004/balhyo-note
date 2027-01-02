@@ -3,7 +3,6 @@ package io.github.minky5004.notebalhyo.notebook;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -83,9 +83,31 @@ class NotebookControllerTest {
 		create("레이싱 게임", color, "Jua").andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void 꺼낼_날은_내일부터_받는다() throws Exception {
+		createDueOn("\"2027-01-03\"").andExpect(status().isCreated()).andExpect(jsonPath("$.dueOn").value("2027-01-03"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "\"2027-01-02\"", "\"2027-01-01\"", "\"2027-02-30\"", "\"\"", "null" })
+	void 오늘이나_지난_날짜와_없는_날짜를_거절한다(String dueOn) throws Exception {
+		createDueOn(dueOn).andExpect(status().isBadRequest());
+		mockMvc.perform(get("/api/notebooks")).andExpect(jsonPath("$", hasSize(0)));
+	}
+
 	private ResultActions create(String title, String color, String font) throws Exception {
-		return mockMvc.perform(post("/api/notebooks").contentType(MediaType.APPLICATION_JSON).content("""
-				{"title": "%s", "color": "%s", "font": "%s"}""".formatted(title, color, font)));
+		return post(title, color, font, "\"2027-01-05\"");
+	}
+
+	private ResultActions createDueOn(String dueOn) throws Exception {
+		return post("레이싱 게임", "BLUE", "Jua", dueOn);
+	}
+
+	private ResultActions post(String title, String color, String font, String dueOn) throws Exception {
+		return mockMvc.perform(MockMvcRequestBuilders.post("/api/notebooks")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+					{"title": "%s", "color": "%s", "font": "%s", "dueOn": %s}""".formatted(title, color, font, dueOn)));
 	}
 
 }

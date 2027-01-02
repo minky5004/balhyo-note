@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react'
-import { createNotebook, fetchNotebooks, fetchToday, type NewNotebook, type Notebook } from './api.ts'
+import {
+  createNotebook,
+  fetchNotebooks,
+  fetchToday,
+  type NewNotebook,
+  type Notebook,
+  RejectedError,
+} from './api.ts'
 import { coverLook, randomFont } from './covers.ts'
+import { addDays, dayDate, longDate, shortDate } from './dates.ts'
 import FitText from './FitText.tsx'
 import NotebookForm from './NotebookForm.tsx'
 
-const BLANK: NewNotebook = { title: '', color: 'WHITE', font: 'Nanum Pen Script' }
+const BLANK = { title: '', color: 'WHITE', font: 'Nanum Pen Script' }
 
-const longDate = (date: string) =>
-  new Date(`${date}T00:00`).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })
-
-const shortDate = (date: string) => date.split('-').slice(1).map(Number).join('.')
+/** 꺼낼 날이 가장 가까운 노트 · 같은 날이면 먼저 만든 것 */
+const nextNotebook = (notebooks: Notebook[], today: string) =>
+  notebooks
+    .filter((notebook) => notebook.dueOn > today)
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id - b.id)
+    .at(0)
 
 export default function App() {
   const [shelf, setShelf] = useState<{ today: string; notebooks: Notebook[] } | null>(null)
@@ -27,18 +37,34 @@ export default function App() {
   }
   useEffect(load, [])
 
+  // 작업 표시줄에 남아 며칠씩 켜져 있는 창의 날짜
+  async function refreshToday() {
+    const today = await fetchToday()
+    setShelf((now) => now && { ...now, today })
+    return today
+  }
+
+  async function openForm(shownToday: string) {
+    const today = await refreshToday().catch(() => shownToday)
+    setDraft({ ...BLANK, font: randomFont(), dueOn: addDays(today, 3) })
+  }
+
   function closeForm() {
     setDraft(null)
     setReturning(true)
   }
 
   async function save(notebook: NewNotebook) {
-    const made = await createNotebook(notebook)
+    const made = await createNotebook(notebook).catch(async (error) => {
+      if (error instanceof RejectedError) await refreshToday().catch(() => {})
+      throw error
+    })
     setShelf((now) => now && { ...now, notebooks: [made, ...now.notebooks] })
     closeForm()
   }
 
   const empty = shelf?.notebooks.length === 0
+  const next = shelf && nextNotebook(shelf.notebooks, shelf.today)
   const cover = draft ?? (empty ? BLANK : null)
 
   return (
@@ -59,17 +85,28 @@ export default function App() {
             {draft ? (
               <>
                 <h1>새 노트</h1>
-                <NotebookForm draft={draft} onChange={setDraft} onSave={save} onCancel={closeForm} />
+                <NotebookForm
+                  today={shelf.today}
+                  draft={draft}
+                  onChange={setDraft}
+                  onSave={save}
+                  onCancel={closeForm}
+                />
               </>
             ) : (
               <>
                 <h1>{empty ? '첫 노트를 만들어 보세요' : '오늘은 꺼낼 노트가 없습니다'}</h1>
                 {empty && <p>주제를 적고 다시 볼 날을 정하면, 그날 책장에서 꺼내 드립니다.</p>}
+                {next && (
+                  <p>
+                    다음은 {dayDate(next.dueOn)}, {next.title}입니다.
+                  </p>
+                )}
                 <button
                   type="button"
                   className={empty ? undefined : 'quiet'}
                   autoFocus={returning}
-                  onClick={() => setDraft({ ...BLANK, font: randomFont() })}
+                  onClick={() => openForm(shelf.today)}
                 >
                   새 노트
                 </button>

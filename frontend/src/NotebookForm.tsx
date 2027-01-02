@@ -1,19 +1,28 @@
 import { type FormEvent, useRef, useState } from 'react'
-import type { NewNotebook } from './api.ts'
+import { type NewNotebook, RejectedError } from './api.ts'
 import { COLORS } from './covers.ts'
+import DueDatePicker from './DueDatePicker.tsx'
+
+const PAST_DUE = '꺼낼 날은 내일부터 고를 수 있습니다.'
 
 type Props = {
+  today: string
   draft: NewNotebook
   onChange: (draft: NewNotebook) => void
   onSave: (notebook: NewNotebook) => Promise<void>
   onCancel: () => void
 }
 
-export default function NotebookForm({ draft, onChange, onSave, onCancel }: Props) {
+export default function NotebookForm({ today, draft, onChange, onSave, onCancel }: Props) {
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
   const [customColor, setCustomColor] = useState('#7b5ea7')
   const titleInput = useRef<HTMLInputElement>(null)
+
+  function change(next: NewNotebook) {
+    setProblem('')
+    onChange(next)
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -23,18 +32,27 @@ export default function NotebookForm({ draft, onChange, onSave, onCancel }: Prop
       titleInput.current?.focus()
       return
     }
+    if (draft.dueOn <= today) {
+      setProblem(PAST_DUE)
+      return
+    }
     setProblem('')
     setSaving(true)
     try {
       await onSave({ ...draft, title })
-    } catch {
-      setProblem('저장 안 됨 — 쓴 내용은 그대로 있습니다. 다시 눌러 주세요.')
+    } catch (error) {
+      // 나머지는 여기서 걸러 보내므로, 거절은 적는 사이 자정이 지난 경우
+      setProblem(
+        error instanceof RejectedError
+          ? PAST_DUE
+          : '저장 안 됨 — 쓴 내용은 그대로 있습니다. 다시 눌러 주세요.',
+      )
       setSaving(false)
     }
   }
 
   return (
-    <form className="maker" onSubmit={submit}>
+    <form className="maker" noValidate onSubmit={submit}>
       <label htmlFor="title">주제</label>
       <input
         id="title"
@@ -43,7 +61,7 @@ export default function NotebookForm({ draft, onChange, onSave, onCancel }: Prop
         maxLength={30}
         autoComplete="off"
         autoFocus
-        onChange={(event) => onChange({ ...draft, title: event.target.value })}
+        onChange={(event) => change({ ...draft, title: event.target.value })}
       />
       <fieldset>
         <legend>표지 색</legend>
@@ -57,7 +75,7 @@ export default function NotebookForm({ draft, onChange, onSave, onCancel }: Prop
               title={name}
               data-color={color}
               checked={draft.color === color}
-              onChange={() => onChange({ ...draft, color })}
+              onChange={() => change({ ...draft, color })}
             />
           ))}
           <input
@@ -67,15 +85,16 @@ export default function NotebookForm({ draft, onChange, onSave, onCancel }: Prop
             data-picked={draft.color === customColor}
             value={customColor}
             // 색을 바꾸지 않고 닫아도 고른 것으로
-            onClick={() => onChange({ ...draft, color: customColor })}
+            onClick={() => change({ ...draft, color: customColor })}
             onChange={(event) => {
               setCustomColor(event.target.value)
-              onChange({ ...draft, color: event.target.value })
+              change({ ...draft, color: event.target.value })
             }}
           />
         </div>
         <span aria-hidden="true">{COLORS.find(([color]) => color === draft.color)?.[1] ?? '직접 고른 색'}</span>
       </fieldset>
+      <DueDatePicker today={today} value={draft.dueOn} onChange={(dueOn) => change({ ...draft, dueOn })} />
       {problem && (
         <p className="problem" role="alert">
           {problem}

@@ -5,15 +5,19 @@ import type { Notebook } from './api.ts'
 
 let saved: Notebook[]
 let broken: boolean
+let today: string
 
 beforeEach(() => {
   saved = []
   broken = false
+  today = '2027-01-02'
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (broken) throw new TypeError('Failed to fetch')
-    if (url === '/api/today') return Response.json({ today: '2027-01-02' })
+    if (url === '/api/today') return Response.json({ today })
     if (init?.method !== 'POST') return Response.json(saved)
-    const made = { id: saved.length + 1, touchedOn: '2027-01-02', ...JSON.parse(String(init.body)) }
+    const body = JSON.parse(String(init.body))
+    if (body.dueOn <= today) return Response.json({}, { status: 400 })
+    const made = { id: saved.length + 1, touchedOn: today, ...body }
     saved = [made, ...saved]
     return Response.json(made, { status: 201 })
   })
@@ -25,7 +29,12 @@ afterEach(() => {
 })
 
 const shelf = () => screen.getByRole('region', { name: '책장' })
-const openForm = async () => fireEvent.click(await screen.findByRole('button', { name: '새 노트' }))
+const openForm = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: '새 노트' }))
+  await screen.findByLabelText('주제')
+}
+const choose = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const pickDate = (date: string) => fireEvent.change(screen.getByLabelText('직접 적기'), { target: { value: date } })
 const write = (title: string) => fireEvent.change(screen.getByLabelText('주제'), { target: { value: title } })
 const submit = () => fireEvent.click(screen.getByRole('button', { name: '만들기' }))
 
@@ -82,6 +91,83 @@ test('준비된 색을 골랐다가도 전에 직접 고른 색으로 돌아온�
 
   await within(shelf()).findByRole('listitem')
   expect(saved[0].color).toBe('#f0e68c')
+})
+
+test('꺼낼 날은 처음에 3일 뒤이고, 7일 뒤로 바꿀 수 있다', async () => {
+  render(<App />)
+  await openForm()
+  expect(screen.getByRole('button', { name: '3일 뒤' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByText('1월 5일 화요일에 꺼냅니다')).toBeTruthy()
+
+  choose('7일 뒤')
+  expect(screen.getByText('1월 9일 토요일에 꺼냅니다')).toBeTruthy()
+  write('레이싱 게임')
+  submit()
+
+  expect(await screen.findByText('다음은 1월 9일, 레이싱 게임입니다.')).toBeTruthy()
+  expect(saved[0].dueOn).toBe('2027-01-09')
+})
+
+test('꺼낼 날을 직접 적는다', async () => {
+  render(<App />)
+  await openForm()
+  write('레이싱 게임')
+  pickDate('2027-02-10')
+  expect(screen.getByRole('button', { name: '3일 뒤' }).getAttribute('aria-pressed')).toBe('false')
+  submit()
+
+  await within(shelf()).findByRole('listitem')
+  expect(saved[0].dueOn).toBe('2027-02-10')
+})
+
+test.each(['2027-01-02', '2026-12-31', ''])('오늘이나 지난 날짜(%s)로는 만들지 않는다', async (date) => {
+  render(<App />)
+  await openForm()
+  write('레이싱 게임')
+  pickDate('2027-02-10')
+  pickDate(date)
+  submit()
+
+  expect(screen.getByRole('alert').textContent).toBe('꺼낼 날은 내일부터 고를 수 있습니다.')
+  expect(saved).toHaveLength(0)
+
+  choose('7일 뒤')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('켜 둔 채 날짜가 바뀌어도 새 날짜에서 3일 뒤를 센다', async () => {
+  render(<App />)
+  await screen.findByText('1월 2일 토요일')
+  today = '2027-01-03'
+  await openForm()
+
+  expect(screen.getByText('1월 3일 일요일')).toBeTruthy()
+  expect(screen.getByText('1월 6일 수요일에 꺼냅니다')).toBeTruthy()
+})
+
+test('적는 사이 자정이 지나 지난 날짜가 되면 다시 고르게 한다', async () => {
+  render(<App />)
+  await openForm()
+  write('레이싱 게임')
+  pickDate('2027-01-03')
+  today = '2027-01-03'
+  submit()
+
+  expect((await screen.findByRole('alert')).textContent).toBe('꺼낼 날은 내일부터 고를 수 있습니다.')
+  expect(await screen.findByText('1월 3일 일요일')).toBeTruthy()
+  expect((screen.getByLabelText('주제') as HTMLInputElement).value).toBe('레이싱 게임')
+})
+
+test('다음 노트는 꺼낼 날이 가장 가까운 것이다', async () => {
+  const note = { color: 'WHITE', font: 'Jua', touchedOn: '2026-12-20' }
+  saved = [
+    { ...note, id: 3, title: '늦은 노트', dueOn: '2027-02-01' },
+    { ...note, id: 2, title: '가까운 노트', dueOn: '2027-01-04' },
+    { ...note, id: 1, title: '이미 지난 노트', dueOn: '2027-01-01' },
+  ]
+  render(<App />)
+
+  expect(await screen.findByText('다음은 1월 4일, 가까운 노트입니다.')).toBeTruthy()
 })
 
 test('미리 본 글씨체 그대로 저장한다', async () => {

@@ -22,16 +22,21 @@ class Notebook {
 	/** 만들 때 무작위로 정해져 그대로 남는 책등 글씨체. */
 	private String font;
 
+	/** 마지막으로 손댄 날. */
 	private LocalDate touchedOn;
+
+	/** 꺼낼 날. */
+	private LocalDate dueOn;
 
 	protected Notebook() {
 	}
 
-	Notebook(String title, String color, String font, LocalDate touchedOn) {
+	Notebook(String title, String color, String font, LocalDate touchedOn, LocalDate dueOn) {
 		this.title = title;
 		this.color = color;
 		this.font = font;
 		this.touchedOn = touchedOn;
+		this.dueOn = dueOn;
 	}
 
 	Long getId() {
@@ -52,6 +57,10 @@ class Notebook {
 
 	LocalDate getTouchedOn() {
 		return touchedOn;
+	}
+
+	LocalDate getDueOn() {
+		return dueOn;
 	}
 
 }

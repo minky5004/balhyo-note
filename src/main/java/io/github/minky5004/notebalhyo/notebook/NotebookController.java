@@ -37,18 +37,18 @@ class NotebookController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	NotebookResponse create(@Valid @RequestBody CreateRequest request) {
-		return NotebookResponse.from(service.create(request.title(), request.color(), request.font()));
+		return NotebookResponse.from(service.create(request.title(), request.color(), request.font(), request.dueOn()));
 	}
 
 	record CreateRequest(@NotBlank @Size(max = 30) String title, @NotNull @Pattern(regexp = COLOR) String color,
-			@NotBlank @Size(max = 50) String font) {
+			@NotBlank @Size(max = 50) String font, @NotNull LocalDate dueOn) {
 	}
 
-	record NotebookResponse(Long id, String title, String color, String font, LocalDate touchedOn) {
+	record NotebookResponse(Long id, String title, String color, String font, LocalDate touchedOn, LocalDate dueOn) {
 
 		static NotebookResponse from(Notebook notebook) {
 			return new NotebookResponse(notebook.getId(), notebook.getTitle(), notebook.getColor(), notebook.getFont(),
-					notebook.getTouchedOn());
+					notebook.getTouchedOn(), notebook.getDueOn());
 		}
 
 	}

@@ -138,6 +138,38 @@ h1 {
   outline-offset: 6px;
 }
 
+.due {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+
+.due button,
+.due input {
+  padding: 7px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 15px;
+}
+
+.due button {
+  flex: none;
+  font-weight: 700;
+}
+
+.due button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.due input {
+  flex: 1;
+  min-width: 0;
+  background: #fff;
+  color: inherit;
+}
+
 .guide .problem {
   color: #b3160e;
   font-weight: 600;
@@ -164,7 +196,7 @@ button.quiet {
   color: inherit;
 }
 
-button.quiet:hover {
+button.quiet:not([aria-pressed='true']):hover {
   background: #fff;
 }
 
