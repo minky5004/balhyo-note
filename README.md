@@ -35,6 +35,8 @@ java -jar build/libs/note-balhyo-0.0.1-SNAPSHOT.jar   # → http://localhost:808
 
 `127.0.0.1` 로만 여는 서버 — 같은 공유기의 다른 기기에서는 접속 불가 · 브라우저로 연 다른 웹사이트의 요청은 403 · 데이터 위치는 사용자 폴더의 `.note-balhyo-dev`
 
+왼쪽 아래의 `하루 뒤` · `7일 뒤` 는 며칠 뒤 화면을 미리 보는 개발용 버튼 — 설치한 프로그램에는 없음
+
 윈도우 설치 파일을 만드는 통로 · 전제 .NET SDK
 
 ```bash
@@ -57,7 +59,7 @@ note-balhyo/
 ├── packaging/                 아이콘 · 한국어 설치 문구
 └── src/main/
     ├── java/.../notebalhyo/
-    │   ├── common/            서버 상태 확인 주소(/api/status) · 다른 웹사이트의 요청 거절 · 오늘 날짜
+    │   ├── common/            서버 상태 확인 주소(/api/status) · 다른 웹사이트의 요청 거절 · 오늘 날짜와 개발용 날짜 넘기기
     │   ├── notebook/          노트 만들기 · 고치기 · 책장 목록
     │   └── window/            주소창 없는 Edge 창 · 작업 표시줄 아이콘 · 중복 실행 방지
     └── resources/             접속 범위 · 저장 위치 · DB 설정 · 테이블(db/migration)
