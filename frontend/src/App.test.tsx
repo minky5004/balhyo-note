@@ -2,18 +2,26 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 import type { Notebook } from './api.ts'
+import { addDays } from './dates.ts'
 
 let saved: Notebook[]
 let broken: boolean
 let today: string
+let shiftedDays: number | null
 
 beforeEach(() => {
   saved = []
   broken = false
   today = '2027-01-02'
+  shiftedDays = null
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (broken) throw new TypeError('Failed to fetch')
-    if (url === '/api/today') return Response.json({ today })
+    if (url.startsWith('/api/today/shift')) {
+      const days = Number(new URLSearchParams(url.split('?')[1]).get('days'))
+      shiftedDays = init?.method === 'DELETE' ? 0 : shiftedDays! + days
+      today = addDays('2027-01-02', shiftedDays)
+    }
+    if (url.startsWith('/api/today')) return Response.json({ today, shiftedDays })
     if (!init?.method) return Response.json(saved)
     const body = JSON.parse(String(init.body))
     if (init.method === 'PUT') {
@@ -247,6 +255,37 @@ test('쓰던 내용이 사라지지 않게, 고치는 동안 다른 책등은 �
 
   const other = within(shelf()).getByRole('button', { name: '혼밥 지도 고치기' }) as HTMLButtonElement
   expect(other.disabled).toBe(true)
+})
+
+test('개발 실행에서는 날짜를 넘겨 보고 진짜 오늘로 돌아온다', async () => {
+  shiftedDays = 0
+  saved = [
+    { ...note, id: 2, title: '가까운 노트', dueOn: '2027-01-04' },
+    { ...note, id: 1, title: '늦은 노트', dueOn: '2027-02-01' },
+  ]
+  render(<App />)
+  await screen.findByText('다음은 1월 4일, 가까운 노트입니다.')
+  expect(screen.queryByRole('button', { name: '진짜 오늘로' })).toBeNull()
+
+  choose('하루 뒤')
+  await screen.findByText('1월 3일 일요일')
+  choose('7일 뒤')
+  expect(await screen.findByText('1월 10일 일요일')).toBeTruthy()
+  expect(screen.getByText('다음은 2월 1일, 늦은 노트입니다.')).toBeTruthy()
+
+  await openForm()
+  expect(screen.queryByRole('button', { name: '진짜 오늘로' })).toBeNull()
+  choose('그만두기')
+
+  choose('진짜 오늘로')
+  expect(await screen.findByText('1월 2일 토요일')).toBeTruthy()
+})
+
+test('설치한 프로그램에는 날짜를 넘기는 버튼이 없다', async () => {
+  render(<App />)
+  await screen.findByText('1월 2일 토요일')
+
+  expect(screen.queryByRole('button', { name: '하루 뒤' })).toBeNull()
 })
 
 test('미리 본 글씨체 그대로 저장한다', async () => {

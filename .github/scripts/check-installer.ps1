@@ -49,6 +49,7 @@ for ($i = 0; $i -lt 60 -and -not $status; $i++) {
 }
 Assert ($status -eq "$name 서버 실행 중") "상태 확인 응답 '$status'"
 Assert ((Invoke-WebRequest http://127.0.0.1:47821/ -TimeoutSec 5).Content.Contains("<title>$name</title>")) '첫 화면'
+Assert ((Invoke-WebRequest 'http://127.0.0.1:47821/api/today/shift?days=7' -Method Post -TimeoutSec 5 -SkipHttpErrorCheck).StatusCode -eq 404) '개발 실행에만 있는 날짜 넘겨 보기'
 $server = Get-Process -Id (Get-NetTCPConnection -LocalPort 47821 -State Listen).OwningProcess
 $jvm = ($server.Modules | Where-Object ModuleName -eq 'jvm.dll').FileName
 Assert ($jvm -like "$installed\*") "함께 설치된 Java $jvm"

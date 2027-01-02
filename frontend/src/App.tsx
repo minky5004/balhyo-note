@@ -6,6 +6,9 @@ import {
   type NewNotebook,
   type Notebook,
   RejectedError,
+  resetToday,
+  shiftToday,
+  type Today,
   updateNotebook,
 } from './api.ts'
 import { coverLook, randomFont } from './covers.ts'
@@ -23,7 +26,7 @@ const nextNotebook = (notebooks: Notebook[], today: string) =>
     .at(0)
 
 export default function App() {
-  const [shelf, setShelf] = useState<{ today: string; notebooks: Notebook[] } | null>(null)
+  const [shelf, setShelf] = useState<(Today & { notebooks: Notebook[] }) | null>(null)
   const [failed, setFailed] = useState(false)
   const [draft, setDraft] = useState<NewNotebook | null>(null)
   const [original, setOriginal] = useState<Notebook>()
@@ -33,17 +36,17 @@ export default function App() {
   function load() {
     setFailed(false)
     Promise.all([fetchToday(), fetchNotebooks()]).then(
-      ([today, notebooks]) => setShelf({ today, notebooks }),
+      ([today, notebooks]) => setShelf({ ...today, notebooks }),
       () => setFailed(true),
     )
   }
   useEffect(load, [])
 
   // 작업 표시줄에 남아 며칠씩 켜져 있는 창의 날짜
-  async function refreshToday() {
-    const today = await fetchToday()
-    setShelf((now) => now && { ...now, today })
-    return today
+  async function refreshToday(request = fetchToday) {
+    const today = await request()
+    setShelf((now) => now && { ...now, ...today })
+    return today.today
   }
 
   async function openForm(shownToday: string, notebook?: Notebook) {
@@ -100,7 +103,7 @@ export default function App() {
         )}
         {shelf && (
           <>
-            <p className="today">{longDate(shelf.today)}</p>
+            <p className={shelf.shiftedDays ? 'today shifted' : 'today'}>{longDate(shelf.today)}</p>
             {draft ? (
               <>
                 <h1>{original ? '노트 고치기' : '새 노트'}</h1>
@@ -131,6 +134,23 @@ export default function App() {
                   새 노트
                 </button>
               </>
+            )}
+            {/* 꺼낼 날의 7일 뒤와 헷갈리지 않게, 입력 칸이 열리면 숨김 */}
+            {shelf.shiftedDays !== null && !draft && (
+              <div className="shifter">
+                <small>개발용 · 날짜 넘겨 보기</small>
+                <button type="button" className="quiet" onClick={() => refreshToday(() => shiftToday(1))}>
+                  하루 뒤
+                </button>
+                <button type="button" className="quiet" onClick={() => refreshToday(() => shiftToday(7))}>
+                  7일 뒤
+                </button>
+                {shelf.shiftedDays > 0 && (
+                  <button type="button" className="quiet" onClick={() => refreshToday(resetToday)}>
+                    진짜 오늘로
+                  </button>
+                )}
+              </div>
             )}
           </>
         )}

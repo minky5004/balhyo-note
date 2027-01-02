@@ -1,6 +1,7 @@
 package io.github.minky5004.notebalhyo.common;
 
 import java.time.Clock;
+import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,8 +11,9 @@ import org.springframework.context.annotation.Configuration;
 class ClockConfig {
 
 	@Bean
-	Clock clock() {
-		return Clock.systemDefaultZone();
+	Clock clock(Optional<DayShift> dayShift) {
+		var clock = Clock.systemDefaultZone();
+		return dayShift.map(shift -> shift.applyTo(clock)).orElse(clock);
 	}
 
 }

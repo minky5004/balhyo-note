@@ -13,7 +13,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json()
 }
 
-export const fetchToday = () => request<{ today: string }>('/api/today').then((body) => body.today)
+/** shiftedDays — 개발 실행에서 넘긴 날수 · 넘길 수 없는 설치한 프로그램은 null */
+export type Today = { today: string; shiftedDays: number | null }
+
+export const fetchToday = () => request<Today>('/api/today')
+
+export const shiftToday = (days: number) => request<Today>(`/api/today/shift?days=${days}`, { method: 'POST' })
+
+export const resetToday = () => request<Today>('/api/today/shift', { method: 'DELETE' })
 
 export const fetchNotebooks = () => request<Notebook[]>('/api/notebooks')
 

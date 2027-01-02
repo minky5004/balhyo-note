@@ -61,6 +61,36 @@ h1 {
   margin-bottom: 10px;
 }
 
+/* 진짜 오늘이 아닌 날짜 */
+.guide .shifted {
+  color: #b3160e;
+  font-weight: 700;
+}
+
+/* 안내 글이 줄어도 밀리지 않아 연달아 누를 수 있는 자리 */
+.shifter {
+  position: fixed;
+  bottom: 32px;
+  left: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 256px;
+}
+
+.shifter small {
+  flex-basis: 100%;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.shifter button {
+  padding: 5px 9px;
+  border: 1px dashed var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .maker label,
 .maker legend {
   padding: 0;
@@ -405,6 +435,11 @@ button:disabled {
   .guide {
     position: static;
     padding: 28px 20px 0;
+  }
+
+  .shifter {
+    position: static;
+    margin-top: 28px;
   }
 
   h1 {
